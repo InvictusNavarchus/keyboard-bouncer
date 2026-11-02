@@ -5,8 +5,11 @@ import type { CharRecord, KeyEventRecord } from './types.js';
 /** Gaps longer than this (ms) are treated as a typing session reset */
 export const PAUSE_THRESHOLD_MS = 500;
 
-/** Hardware bounce interval threshold (ms) for kuToKd */
-export const BOUNCE_THRESHOLD_MS = 25;
+/** Hardware bounce gap threshold (ms) for key release → next keydown */
+export const GAP_THRESHOLD_MS = 30;
+
+/** Backwards-compatibility alias for GAP_THRESHOLD_MS */
+export const BOUNCE_THRESHOLD_MS = GAP_THRESHOLD_MS;
 
 /** Hardware chatter interval threshold (ms) for kdToKd */
 export const CHATTER_THRESHOLD_MS = 50;
@@ -125,16 +128,17 @@ export class KeyMonitor {
     // Gap since same key was pressed
     const kdToKd = lastPress !== null ? now - lastPress : null;
     
-    // Gap since same key was released 
+    // Gap since same key was released (release → next keydown of the same physical key)
     // ONLY valid if the release actually happened AFTER the previous press.
     const isDoubleFire = this.#activeKeys.has(ev.code);
-    const kuToKd = (!isDoubleFire && lastRelease !== null && lastPress !== null && lastRelease > lastPress)
+    const gap = (!isDoubleFire && lastRelease !== null && lastPress !== null && lastRelease > lastPress)
       ? now - lastRelease
       : null;
+    const kuToKd = gap;
 
-    // Determine bounce rigidly
+    // Determine bounce rigidly (< 30ms gap threshold, chatter threshold, or double-fire)
     const isBounce = isDoubleFire || 
-                     (kuToKd !== null && kuToKd < BOUNCE_THRESHOLD_MS) || 
+                     (gap !== null && gap < GAP_THRESHOLD_MS) || 
                      (kdToKd !== null && kdToKd < CHATTER_THRESHOLD_MS);
 
     this.#lastPressTimes.set(ev.code, now);
@@ -173,6 +177,7 @@ export class KeyMonitor {
       wallTime: Date.now(),
       kdToKd,
       kuToKd,
+      gap: kuToKd,
       holdDuration: null,
       isBounce,
       isAfterPause,
@@ -218,6 +223,7 @@ export class KeyMonitor {
       wallTime: Date.now(),
       kdToKd: null,
       kuToKd: null,
+      gap: null,
       holdDuration,
       isBounce: false,
       isAfterPause: false, // keyups do not start sessions
@@ -258,6 +264,7 @@ export class KeyMonitor {
       keyupAt: null,
       kdToKd,
       kuToKd,
+      gap: kuToKd,
       holdDuration: null,
       isBounce,
       isAfterPause,

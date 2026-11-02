@@ -55,7 +55,8 @@
   function getCharTitle(r: CharRecord): string {
     const parts: string[] = [];
     if (r.kdToKd !== null) parts.push(`KD→KD: ${r.kdToKd.toFixed(1)}ms`);
-    if (r.kuToKd !== null) parts.push(`KU→KD: ${r.kuToKd.toFixed(1)}ms`);
+    if (r.gap !== null) parts.push(`Gap: ${r.gap.toFixed(1)}ms`);
+    else if (r.kuToKd !== null) parts.push(`Gap: ${r.kuToKd.toFixed(1)}ms`);
     if (r.kdToKd === null) parts.push('First keystroke / after pause');
     if (r.isBounce) parts.push('⚡ BOUNCE');
     if (r.holdDuration !== null) parts.push(`Hold: ${r.holdDuration.toFixed(1)}ms`);
@@ -118,17 +119,18 @@
   let isCopied = $state(false);
 
   async function copyDataToClipboard() {
-    const globalCsvLines = ['time,kind,key,code,kd_to_kd_ms,ku_to_kd_ms,hold_ms,flag'];
+    const globalCsvLines = ['time,kind,key,code,kd_to_kd_ms,gap_ms,hold_ms,flag'];
     for (const ev of monitor.events) {
       const time = fmtWallTime(ev.wallTime);
       const kind = ev.kind === 'keydown' ? 'DN' : 'UP';
       const key = fmtKey(ev.key).replace(/"/g, '""');
       const code = ev.code;
       const kdToKd = ev.kdToKd !== null ? ev.kdToKd.toFixed(1) : '';
-      const kuToKd = ev.kuToKd !== null ? ev.kuToKd.toFixed(1) : '';
+      const gapVal = ev.gap ?? ev.kuToKd;
+      const gapStr = gapVal !== null ? gapVal.toFixed(1) : '';
       const hold = ev.holdDuration !== null ? ev.holdDuration.toFixed(1) : '';
       const flag = getSuspicionLabel(ev).replace(/"/g, '""');
-      globalCsvLines.push(`"${time}","${kind}","${key}","${code}","${kdToKd}","${kuToKd}","${hold}","${flag}"`);
+      globalCsvLines.push(`"${time}","${kind}","${key}","${code}","${kdToKd}","${gapStr}","${hold}","${flag}"`);
     }
 
     const markdownParts = [
@@ -271,7 +273,7 @@
           double-fire / bounce
         </span>
         <span class="legend-item dimmer">
-          hover a letter for IKI details
+          hover a letter for timing details (gap & hold)
         </span>
       </div>
     </div>
@@ -320,7 +322,7 @@
               <span class="l-key">{fmtKey(ev.key)}</span>
               <span class="l-code">{ev.code}</span>
               {#if ev.kind === 'keydown'}
-                <span class="l-iki">KD:{fmtMS(ev.kdToKd)}ms KU:{fmtMS(ev.kuToKd)}ms</span>
+                <span class="l-iki">kd:{fmtMS(ev.kdToKd)}ms gap:{fmtMS(ev.gap ?? ev.kuToKd)}ms</span>
               {:else}
                 <span class="l-hold">h:{fmtMS(ev.holdDuration)}ms</span>
               {/if}

@@ -17,9 +17,13 @@ export interface KeyEventRecord {
    */
   readonly kdToKd: number | null;
   /**
-   * ms from the previous keyup of this same physical key to this keydown.
+   * ms from the previous keyup of this same physical key to this keydown (gap).
    */
   readonly kuToKd: number | null;
+  /**
+   * Alias for kuToKd: time in ms between the last release and this keydown of the same physical key.
+   */
+  readonly gap: number | null;
   /**
    * For keyup events: ms from the paired keydown to this keyup (hold duration).
    * For keydown events: always null (filled in later on the char record).
@@ -44,6 +48,7 @@ export interface CharRecord {
   keyupAt: number | null;         // mutable: filled in on keyup
   readonly kdToKd: number | null;
   readonly kuToKd: number | null;
+  readonly gap: number | null;
   holdDuration: number | null;    // mutable: filled in on keyup
   readonly isBounce: boolean;
   /** True when kdToKd is null or gap since last global keydown > PAUSE_THRESHOLD */
