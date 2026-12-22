@@ -45,13 +45,12 @@ export interface CharRecord {
   readonly char: string;
   readonly charIndex: number;
   readonly keydownAt: number;
-  keyupAt: number | null;         // mutable: filled in on keyup
+  keyupAt: number | null; // mutable: filled in on keyup
   readonly kdToKd: number | null;
   readonly kuToKd: number | null;
   readonly gap: number | null;
-  holdDuration: number | null;    // mutable: filled in on keyup
+  holdDuration: number | null; // mutable: filled in on keyup
   readonly isBounce: boolean;
   /** True when kdToKd is null or gap since last global keydown > PAUSE_THRESHOLD */
   readonly isAfterPause: boolean;
 }
-

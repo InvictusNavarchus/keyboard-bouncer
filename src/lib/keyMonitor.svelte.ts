@@ -14,20 +14,46 @@ export const BOUNCE_THRESHOLD_MS = GAP_THRESHOLD_MS;
 /** Hardware chatter interval threshold (ms) for kdToKd */
 export const CHATTER_THRESHOLD_MS = 50;
 
-
-
 /**
  * Keys that don't produce characters and should be excluded from the IKI
  * speed window (modifier keys, function keys, navigation, etc.)
  */
 const NON_CHAR_KEYS = new Set([
-  'Shift', 'Control', 'Alt', 'Meta', 'AltGraph',
-  'CapsLock', 'NumLock', 'ScrollLock',
-  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-  'Home', 'End', 'PageUp', 'PageDown',
-  'Insert', 'Delete', 'PrintScreen', 'Pause',
-  'F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
-  'Escape', 'ContextMenu', 'Dead',
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'AltGraph',
+  'CapsLock',
+  'NumLock',
+  'ScrollLock',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'Insert',
+  'Delete',
+  'PrintScreen',
+  'Pause',
+  'F1',
+  'F2',
+  'F3',
+  'F4',
+  'F5',
+  'F6',
+  'F7',
+  'F8',
+  'F9',
+  'F10',
+  'F11',
+  'F12',
+  'Escape',
+  'ContextMenu',
+  'Dead',
 ]);
 
 // ─── Internal tracking ───────────────────────────────────────────────────────
@@ -51,30 +77,35 @@ export class KeyMonitor {
   /** The raw string the user has typed */
   typedText = $state<string>('');
 
-
-
   // Remove watched concepts entirely
   // watchedKeyCode = $state<string | null>(null);
   // watchedKeyEvents = $state<WatchedKeyEvent[]>([]);
 
   // ── Derived stats ────────────────────────────────────────────────────────
 
-  suspiciousCount = $derived.by(() =>
-    this.events.filter(e => e.kind === 'keydown' && e.isBounce).length,
+  suspiciousCount = $derived.by(
+    () => this.events.filter((e) => e.kind === 'keydown' && e.isBounce).length,
   );
 
-  doubleFireCount = $derived.by(() =>
-    this.events.filter(e => e.kind === 'keydown' && e.isBounce).length,
+  doubleFireCount = $derived.by(
+    () => this.events.filter((e) => e.kind === 'keydown' && e.isBounce).length,
   );
 
   /**
    * Ranked list of hardware keys that have triggered bounce/chatter detection.
    */
   suspectKeys = $derived.by(() => {
-    const stats = new Map<string, { key: string; bounces: number; total: number }>();
+    const stats = new Map<
+      string,
+      { key: string; bounces: number; total: number }
+    >();
     for (const ev of this.events) {
       if (ev.kind === 'keydown') {
-        const entry = stats.get(ev.code) || { key: ev.key, bounces: 0, total: 0 };
+        const entry = stats.get(ev.code) || {
+          key: ev.key,
+          bounces: 0,
+          total: 0,
+        };
         entry.total += 1;
         if (ev.isBounce) {
           entry.bounces += 1;
@@ -89,7 +120,7 @@ export class KeyMonitor {
         bounces: val.bounces,
         total: val.total,
       }))
-      .filter(k => k.bounces > 0)
+      .filter((k) => k.bounces > 0)
       .sort((a, b) => b.bounces - a.bounces);
   });
 
@@ -110,7 +141,8 @@ export class KeyMonitor {
     const now = performance.now();
     const isModified = ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey;
     const isNonChar = NON_CHAR_KEYS.has(ev.key);
-    const producesChar = !isModified && !isNonChar && ev.key !== 'Backspace' && ev.key !== 'Tab';
+    const producesChar =
+      !isModified && !isNonChar && ev.key !== 'Backspace' && ev.key !== 'Tab';
 
     let isAfterPause = true;
 
@@ -127,19 +159,24 @@ export class KeyMonitor {
 
     // Gap since same key was pressed
     const kdToKd = lastPress !== null ? now - lastPress : null;
-    
+
     // Gap since same key was released (release → next keydown of the same physical key)
     // ONLY valid if the release actually happened AFTER the previous press.
     const isDoubleFire = this.#activeKeys.has(ev.code);
-    const gap = (!isDoubleFire && lastRelease !== null && lastPress !== null && lastRelease > lastPress)
-      ? now - lastRelease
-      : null;
+    const gap =
+      !isDoubleFire &&
+      lastRelease !== null &&
+      lastPress !== null &&
+      lastRelease > lastPress
+        ? now - lastRelease
+        : null;
     const kuToKd = gap;
 
     // Determine bounce rigidly (< 30ms gap threshold, chatter threshold, or double-fire)
-    const isBounce = isDoubleFire || 
-                     (gap !== null && gap < GAP_THRESHOLD_MS) || 
-                     (kdToKd !== null && kdToKd < CHATTER_THRESHOLD_MS);
+    const isBounce =
+      isDoubleFire ||
+      (gap !== null && gap < GAP_THRESHOLD_MS) ||
+      (kdToKd !== null && kdToKd < CHATTER_THRESHOLD_MS);
 
     this.#lastPressTimes.set(ev.code, now);
 
@@ -156,13 +193,29 @@ export class KeyMonitor {
         charIndex = this.#charCounter++;
         this.typedText += '\n';
         this.charRecords.push(
-          this.#makeCharRecord('\n', charIndex, now, kdToKd, kuToKd, isBounce, isAfterPause),
+          this.#makeCharRecord(
+            '\n',
+            charIndex,
+            now,
+            kdToKd,
+            kuToKd,
+            isBounce,
+            isAfterPause,
+          ),
         );
       } else if (producesChar && ev.key.length === 1) {
         charIndex = this.#charCounter++;
         this.typedText += ev.key;
         this.charRecords.push(
-          this.#makeCharRecord(ev.key, charIndex, now, kdToKd, kuToKd, isBounce, isAfterPause),
+          this.#makeCharRecord(
+            ev.key,
+            charIndex,
+            now,
+            kdToKd,
+            kuToKd,
+            isBounce,
+            isAfterPause,
+          ),
         );
       }
     }
@@ -202,7 +255,9 @@ export class KeyMonitor {
 
     // Update the paired char record with keyup timing
     if (active.charIndex !== null) {
-      const idx = this.charRecords.findIndex(r => r.charIndex === active.charIndex);
+      const idx = this.charRecords.findIndex(
+        (r) => r.charIndex === active.charIndex,
+      );
       if (idx !== -1) {
         const r = this.charRecords[idx]!;
         r.keyupAt = now;
